@@ -25,7 +25,7 @@ class PetModelTests(TestCase):
 
         self.pet.hour = 23
         self.assertEqual(self.pet.period, "ночь")
-        self.assertEqual(self.pet.time_label, "23:0")
+        self.assertEqual(self.pet.time_label, "23:00")
 
     def test_advance_hour_moves_time_and_lowers_social(self):
         self.pet.hour = 10
@@ -33,7 +33,7 @@ class PetModelTests(TestCase):
         self.pet.advance_hour()
 
         self.pet.refresh_from_db()
-        self.assertEqual(self.pet.hour, 12)
+        self.assertEqual(self.pet.hour, 11)
         self.assertLess(self.pet.social, 50)
 
     def test_advance_hour_at_night_increases_sleep(self):
@@ -43,7 +43,7 @@ class PetModelTests(TestCase):
 
         self.pet.refresh_from_db()
         self.assertEqual(self.pet.hour, 23)
-        self.assertLess(self.pet.sleep, 40)
+        self.assertGreater(self.pet.sleep, 40)
 
     def test_feed_at_night_does_not_increase_sleep(self):
         self.pet.hour = 22
@@ -63,7 +63,7 @@ class PetModelTests(TestCase):
 
         self.pet.refresh_from_db()
         self.assertEqual(self.pet.hour, 15)
-        self.assertEqual(self.pet.social, 40)
+        self.assertEqual(self.pet.social, 50)
 
 
 class PetViewTests(TestCase):
@@ -73,14 +73,14 @@ class PetViewTests(TestCase):
 
     def test_pet_page_requires_login(self):
         response = self.client.get(reverse("pet_page"))
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 302)
         self.assertIn("/login/", response.url)
 
     def test_feed_button_updates_pet(self):
         self.client.login(username="viewer", password="pass1234")
         before_food = self.pet.food
         before_hour = self.pet.hour
-        response = self.client.post(reverse("feed"))
+        response = self.client.post(reverse("feed_pet"))
         self.assertEqual(response.status_code, 302)
 
         self.pet.refresh_from_db()
